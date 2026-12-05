@@ -1,0 +1,404 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HI-TECH Shipping Label</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:15px;background:#eee;font-family:Arial}
+.editor{max-width:800px;margin:auto;background:white;padding:18px;border-radius:8px}
+h2,h3{text-align:center}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+input,select{
+ width:100%;padding:11px;font-size:15px;
+ border:1px solid #aaa;border-radius:5px;
+}
+button{
+ padding:12px 16px;border:0;border-radius:5px;
+ background:#111;color:white;font-size:15px;
+ cursor:pointer;margin:4px;
+}
+.save{background:#087b37}
+.blue{background:#1263ad}
+.red{background:#bd2525}
+.buttons{text-align:center;margin:12px 0}
+.customer-box,.settings{
+ background:#f2f5f8;padding:12px;
+ border-radius:7px;margin-bottom:15px;
+}
+.preview-area{
+ display:flex;justify-content:center;
+ overflow:auto;padding:10px;
+}
+
+/* STICKER */
+.sticker{
+ width:100mm;height:95mm;
+ border:.6mm solid black;
+ background:white;color:black;
+ overflow:hidden;flex-shrink:0;
+ font-family:Arial,Helvetica,sans-serif;
+ text-align:center;
+}
+.top-section{
+ height:61.5mm;position:relative;
+ border-bottom:.6mm solid black;
+}
+.to{
+ position:absolute;top:.5mm;width:100%;
+ font-size:9.5mm;text-align:center;
+}
+.customer{
+ position:absolute;top:10.5mm;width:100%;
+ font-size:12.5mm;text-align:center;
+ white-space:nowrap;line-height:1;
+}
+.city{
+ position:absolute;top:27.5mm;width:100%;
+ font-size:15.5mm;font-weight:900;
+ text-align:center;white-space:nowrap;line-height:1;
+}
+.to-phone{
+ position:absolute;top:45.5mm;width:100%;
+ font-size:13.2mm;letter-spacing:.5mm;
+ text-align:center;white-space:nowrap;
+}
+.bottom-section{
+ height:33.5mm;padding:1.2mm 2mm;
+ display:grid;grid-template-rows:9mm 9mm 11mm;
+ row-gap:.4mm;overflow:hidden;text-align:center;
+}
+.from-heading{
+ display:flex;align-items:center;
+ justify-content:center;gap:2mm;width:100%;
+}
+.from-label,.brand,.address,.from-phone{
+ font-size:5.3mm;font-weight:900;
+ text-align:center;line-height:1;
+}
+.brand,.address,.from-phone{white-space:nowrap}
+.address{
+ display:flex;align-items:center;
+ justify-content:center;width:100%;
+ overflow:hidden;letter-spacing:-.12mm;
+}
+.phone-row{
+ display:flex;align-items:center;justify-content:center;
+}
+
+/* PRINT PAPER AND POSITION */
+@page{
+ size:210mm 297mm;
+ margin:0;
+}
+@media print{
+ html,body{
+  margin:0!important;padding:0!important;
+  background:white!important;
+  width:var(--paper-width);
+  height:var(--paper-height);
+ }
+ body *{visibility:hidden!important}
+ #printArea,#printArea *{visibility:visible!important}
+ #printArea{
+  position:absolute!important;
+  left:0!important;top:0!important;
+  width:var(--paper-width)!important;
+  height:var(--paper-height)!important;
+  overflow:hidden!important;
+ }
+ .sticker{
+  position:absolute!important;
+  left:var(--print-left)!important;
+  top:var(--print-top)!important;
+  width:100mm!important;
+  height:95mm!important;
+  margin:0!important;
+  border:.6mm solid black!important;
+  print-color-adjust:exact;
+  -webkit-print-color-adjust:exact;
+ }
+}
+@media(max-width:600px){
+ .fields{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+<div class="editor">
+
+<h2>HI-TECH SHIPPING LABEL</h2>
+
+<div class="customer-box">
+<h3>Saved Customer Database</h3>
+<select id="customerList">
+<option value="">-- Select Saved Customer --</option>
+</select>
+<div class="buttons">
+<button class="blue" onclick="loadCustomer()">SELECT CUSTOMER</button>
+<button onclick="newCustomer()">+ NEW CUSTOMER</button>
+<button class="red" onclick="deleteCustomer()">DELETE CUSTOMER</button>
+</div>
+</div>
+
+<h3>Customer Details</h3>
+<div class="fields">
+<input id="customer" placeholder="Customer Name" value="SANDIP PATIL">
+<input id="city" placeholder="City" value="SANGALI">
+<input id="toPhone" placeholder="Customer Mobile" value="9158583336">
+</div>
+
+<div class="buttons">
+<button class="save" onclick="saveCustomer()">SAVE CUSTOMER</button>
+</div>
+
+<hr>
+
+<h3>From Details</h3>
+<div class="fields">
+<input id="brand" value="HI-TECH ELECTRONICS" placeholder="Company Name">
+<input id="address" value="D67, Chhatrapati Sambhaji Nagar" placeholder="Company Address">
+<input id="fromPhone" value="8208825986" placeholder="Your Mobile">
+</div>
+
+<hr>
+
+<div class="settings">
+<h3>Sticker Print Settings</h3>
+
+<label>Paper Size</label>
+<select id="paperSize" onchange="updateSettings()">
+<option value="a4">A4 (210 × 297 mm)</option>
+<option value="a5">A5 (148 × 210 mm)</option>
+<option value="custom">Custom Size</option>
+</select>
+
+<div class="fields" style="margin-top:10px">
+<div>
+<label>Paper Width (mm)</label>
+<input type="number" id="paperW" value="210" min="100">
+</div>
+<div>
+<label>Paper Height (mm)</label>
+<input type="number" id="paperH" value="297" min="95">
+</div>
+</div>
+
+<h3>Sticker Position</h3>
+<div class="fields">
+<div>
+<label>Horizontal Position</label>
+<select id="horizontal">
+<option value="left">Left</option>
+<option value="center">Center</option>
+<option value="right">Right</option>
+</select>
+</div>
+<div>
+<label>Vertical Position</label>
+<select id="vertical">
+<option value="top">Top</option>
+<option value="middle">Middle</option>
+<option value="bottom">Bottom</option>
+</select>
+</div>
+</div>
+
+<div class="fields" style="margin-top:10px">
+<div>
+<label>Top Margin (mm)</label>
+<input type="number" id="topMargin" value="0" step="1">
+</div>
+<div>
+<label>Left Margin (mm)</label>
+<input type="number" id="leftMargin" value="0" step="1">
+</div>
+</div>
+
+<p style="text-align:center;font-size:13px">
+Sticker Size: 100 × 95 mm
+</p>
+</div>
+
+<div class="buttons">
+<button class="blue" onclick="printSticker()">PRINT STICKER</button>
+</div>
+
+<h3>Sticker Preview</h3>
+
+<div class="preview-area">
+<div id="printArea">
+<div class="sticker">
+
+<div class="top-section">
+<div class="to">To</div>
+<div class="customer" id="showCustomer">SANDIP PATIL</div>
+<div class="city" id="showCity">SANGALI</div>
+<div class="to-phone" id="showToPhone">9158583336</div>
+</div>
+
+<div class="bottom-section">
+<div class="from-heading">
+<div class="from-label">From</div>
+<div class="brand" id="showBrand">HI-TECH ELECTRONICS</div>
+</div>
+<div class="address" id="showAddress">
+D67, Chhatrapati Sambhaji Nagar
+</div>
+<div class="phone-row">
+<div class="from-phone" id="showFromPhone">8208825986</div>
+</div>
+</div>
+
+</div>
+</div>
+</div>
+</div>
+
+<script>
+const DB_KEY="hitech_shipping_customers_v2";
+let customers=[];
+let selectedId="";
+
+function getData(){
+ try{customers=JSON.parse(localStorage.getItem(DB_KEY))||[]}
+ catch(e){customers=[]}
+}
+
+function saveData(){
+ localStorage.setItem(DB_KEY,JSON.stringify(customers));
+}
+
+function updatePreview(){
+ const fields={
+ customer:"showCustomer",city:"showCity",
+ toPhone:"showToPhone",brand:"showBrand",
+ address:"showAddress",fromPhone:"showFromPhone"
+ };
+ Object.keys(fields).forEach(k=>{
+ document.getElementById(fields[k]).textContent=
+ document.getElementById(k).value;
+ });
+}
+
+function refreshList(){
+ const list=document.getElementById("customerList");
+ list.innerHTML='<option value="">-- Select Saved Customer --</option>';
+ customers.forEach(c=>{
+ const op=document.createElement("option");
+ op.value=c.id;
+ op.textContent=c.name+" - "+c.city+" - "+c.phone;
+ list.appendChild(op);
+ });
+ list.value=selectedId;
+}
+
+function saveCustomer(){
+ const name=document.getElementById("customer").value.trim();
+ const city=document.getElementById("city").value.trim();
+ const phone=document.getElementById("toPhone").value.trim();
+ if(!name||!city||!phone){
+ alert("Enter customer name, city and mobile");return;
+ }
+ let c=customers.find(x=>x.id===selectedId);
+ if(c){
+ c.name=name;c.city=city;c.phone=phone;
+ }else{
+ selectedId=Date.now().toString()+Math.random().toString(16).slice(2);
+ customers.push({id:selectedId,name,city,phone});
+ }
+ saveData();refreshList();updatePreview();
+ alert("Customer Saved Successfully!");
+}
+
+function loadCustomer(){
+ const id=document.getElementById("customerList").value;
+ const c=customers.find(x=>x.id===id);
+ if(!c){alert("Select a customer");return}
+ selectedId=id;
+ document.getElementById("customer").value=c.name;
+ document.getElementById("city").value=c.city;
+ document.getElementById("toPhone").value=c.phone;
+ updatePreview();
+}
+
+function newCustomer(){
+ selectedId="";
+ document.getElementById("customerList").value="";
+ document.getElementById("customer").value="";
+ document.getElementById("city").value="";
+ document.getElementById("toPhone").value="";
+ updatePreview();
+}
+
+function deleteCustomer(){
+ const id=document.getElementById("customerList").value;
+ if(!id){alert("Select customer first");return}
+ if(!confirm("Delete this customer?"))return;
+ customers=customers.filter(c=>c.id!==id);
+ selectedId="";
+ saveData();refreshList();newCustomer();
+}
+
+function updateSettings(){
+ const size=document.getElementById("paperSize").value;
+ const w=document.getElementById("paperW");
+ const h=document.getElementById("paperH");
+ if(size==="a4"){w.value=210;h.value=297}
+ if(size==="a5"){w.value=148;h.value=210}
+}
+
+function printSticker(){
+ updatePreview();
+
+ const pw=Number(document.getElementById("paperW").value);
+ const ph=Number(document.getElementById("paperH").value);
+
+ if(!pw||!ph||pw<100||ph<95){
+ alert("Paper size is too small. Minimum 100 x 95 mm.");
+ return;
+ }
+
+ const horizontal=document.getElementById("horizontal").value;
+ const vertical=document.getElementById("vertical").value;
+
+ let left=Number(document.getElementById("leftMargin").value)||0;
+ let top=Number(document.getElementById("topMargin").value)||0;
+
+ if(horizontal==="center")left+=(pw-100)/2;
+ if(horizontal==="right")left+=pw-100;
+
+ if(vertical==="middle")top+=(ph-95)/2;
+ if(vertical==="bottom")top+=ph-95;
+
+ if(left<0||top<0||left+100>pw||top+95>ph){
+ alert("Sticker position is outside the paper. Please adjust margins or paper size.");
+ return;
+ }
+
+ const root=document.documentElement;
+ root.style.setProperty("--paper-width",pw+"mm");
+ root.style.setProperty("--paper-height",ph+"mm");
+ root.style.setProperty("--print-left",left+"mm");
+ root.style.setProperty("--print-top",top+"mm");
+
+ const oldTitle=document.title;
+ document.title="HI-TECH Shipping Label";
+ window.print();
+ document.title=oldTitle;
+}
+
+document.querySelectorAll("input").forEach(el=>{
+ el.addEventListener("input",updatePreview);
+});
+
+getData();
+refreshList();
+updatePreview();
+</script>
+</body>
+</html>
